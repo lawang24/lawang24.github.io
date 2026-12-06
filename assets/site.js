@@ -53,10 +53,7 @@
   updateToggle();
 })();
 
-(async () => {
-  const label = document.querySelector("[data-github-stars]");
-  if (!label) return;
-
+document.querySelectorAll("[data-github-stars]").forEach(async (label) => {
   try {
     const response = await fetch(`https://api.github.com/repos/${label.dataset.githubStars}`);
     if (!response.ok) return;
@@ -69,4 +66,4 @@
   } catch {
     // Leave the optional count hidden when GitHub is unavailable.
   }
-})();
+});
