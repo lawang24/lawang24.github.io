@@ -1,4 +1,8 @@
 import { site } from "../site.mjs";
+import { organismsPost } from "./organisms-as-artifacts.mjs";
+import { escapeAttribute } from "../lib/html.mjs";
+
+const gh = (repo) => `https://github.com/lawang24/${repo}`;
 
 export const aboutPage = {
   outputPath: "index.html",
@@ -25,8 +29,23 @@ export const aboutPage = {
   },
   content: `<section class="intro" aria-labelledby="intro-heading">
   <h1 id="intro-heading" class="intro-statement">
-    Software engineer working on computational notebooks at Datadog. Currently interested in formal verification, algorithms, and ML systems.
+    I'm a NYC-based developer working on computational notebooks at Datadog. I'm currently learning more about formal verification, algorithms, and ML systems.
   </h1>
+  <p class="intro-statement">
+    I enjoy building applications that help with some of my hobbies:
+  </p>
+  <ul class="intro-list">
+    <li><span class="intro-list__emoji" aria-hidden="true">🎾</span><span><a href="${gh("tennis-shot-classifier")}">tennis-shot-classifier</a> finds forehands, backhands, and serves in match footage</span></li>
+    <li><span class="intro-list__emoji" aria-hidden="true">🎬</span><span><a href="${gh("stroke-highlights")}">stroke-highlights</a> turns them into highlight reels</span></li>
+    <li><span class="intro-list__emoji" aria-hidden="true">🐟</span><span><a href="${gh("trapfish")}">trapfish</a> is a chess engine that plays on expected value instead of minimax</span></li>
+  </ul>
+  <p class="intro-statement">
+    More on the <a href="/projects/">projects</a> page.
+  </p>
+  <p class="intro-statement">
+    I also write some <a href="/blogs/">long-form content</a>, most recently
+    <a href="${organismsPost.path}">${escapeAttribute(organismsPost.title)}</a>.
+  </p>
   <div class="section-body prose intro__body">
     <p>
       New York City, NY ·

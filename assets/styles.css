@@ -229,6 +229,30 @@ h1 {
   line-height: 1.65;
 }
 
+.intro-statement + .intro-statement {
+  margin-top: 1rem;
+}
+
+.intro-list {
+  margin: 0.5rem 0 1rem;
+  padding: 0;
+  list-style: none;
+  font-size: 1.05rem;
+  line-height: 1.65;
+}
+
+.intro-list li {
+  display: flex;
+  gap: 0.6rem;
+  margin-bottom: 0.3rem;
+}
+
+.intro-list__emoji {
+  flex: none;
+  width: 1.4rem;
+  text-align: center;
+}
+
 .intro__body {
   color: var(--muted);
 }
