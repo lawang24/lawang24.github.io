@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const sourceRoot = path.join(projectRoot, "src");
+const assetsRoot = path.join(projectRoot, "assets");
 const port = Number(process.env.DEV_PORT ?? 4173);
 const host = "127.0.0.1";
 
@@ -36,9 +37,31 @@ const build = () =>
 
 await build();
 
+// Live reload: browsers keep an event stream open and reload when told to.
+const liveReloadPath = "/__livereload";
+const liveReloadScript = `<script>new EventSource("${liveReloadPath}").onmessage = () => location.reload();</script>`;
+const liveReloadClients = new Set();
+
+const reloadBrowsers = () => {
+  for (const client of liveReloadClients) client.write("data: reload\n\n");
+};
+
 const server = createServer(async (request, response) => {
   try {
     const pathname = decodeURIComponent(new URL(request.url, `http://${host}`).pathname);
+
+    if (pathname === liveReloadPath) {
+      response.writeHead(200, {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache",
+        Connection: "keep-alive",
+      });
+      response.write(": connected\n\n");
+      liveReloadClients.add(response);
+      request.once("close", () => liveReloadClients.delete(response));
+      return;
+    }
+
     const relativePath = pathname.endsWith("/") ? `${pathname}index.html` : pathname;
     const filePath = path.resolve(projectRoot, `.${relativePath}`);
 
@@ -50,8 +73,11 @@ const server = createServer(async (request, response) => {
     const fileStats = await stat(filePath);
     if (!fileStats.isFile()) throw new Error("Not a file");
 
-    const body = await readFile(filePath);
+    let body = await readFile(filePath);
     const contentType = contentTypes[path.extname(filePath)] ?? "application/octet-stream";
+    if (path.extname(filePath) === ".html") {
+      body = body.toString("utf8").replace("</body>", `${liveReloadScript}</body>`);
+    }
     response.writeHead(200, { "Content-Type": contentType }).end(body);
   } catch {
     response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Not found");
@@ -59,7 +85,7 @@ const server = createServer(async (request, response) => {
 });
 
 server.listen(port, host, () => {
-  console.log(`Watching src/ and serving http://${host}:${port}/`);
+  console.log(`Watching src/ and assets/, serving http://${host}:${port}/ with live reload`);
 });
 
 let rebuildTimer;
@@ -77,6 +103,7 @@ const rebuild = async () => {
 
   try {
     await build();
+    reloadBrowsers();
   } catch (error) {
     console.error(error.message);
   } finally {
@@ -93,9 +120,19 @@ const watcher = watch(sourceRoot, { recursive: true }, () => {
   rebuildTimer = setTimeout(rebuild, 75);
 });
 
+// Styles and scripts are served as-is, so they only need a reload.
+let assetReloadTimer;
+const assetWatcher = watch(assetsRoot, { recursive: true }, () => {
+  clearTimeout(assetReloadTimer);
+  assetReloadTimer = setTimeout(reloadBrowsers, 75);
+});
+
 const shutdown = () => {
   clearTimeout(rebuildTimer);
+  clearTimeout(assetReloadTimer);
   watcher.close();
+  assetWatcher.close();
+  for (const client of liveReloadClients) client.end();
   server.close(() => process.exit(0));
 };
 
